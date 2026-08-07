@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Server Health Dashboard</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body { background: #0f1117; color: #e4e6eb; font-family: 'Segoe UI', sans-serif; }
+  .sidebar {
+    background: #151823; min-height: 100vh; padding-top: 30px; border-right: 1px solid #232735;
+  }
+  .sidebar h4 { color: #00d9ff; padding: 0 20px; margin-bottom: 30px; }
+  .sidebar a {
+    display: block; color: #9aa0ac; padding: 12px 20px; text-decoration: none; border-left: 3px solid transparent;
+  }
+  .sidebar a:hover, .sidebar a.active {
+    background: #1c2030; color: #00d9ff; border-left: 3px solid #00d9ff;
+  }
+  .card-metric {
+    background: linear-gradient(145deg, #171a24, #1c2030);
+    border: 1px solid #232735; border-radius: 14px; padding: 25px;
+    transition: transform 0.2s ease;
+  }
+  .card-metric:hover { transform: translateY(-4px); }
+  .card-metric h6 { color: #9aa0ac; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; font-size: 13px; }
+  .card-metric .value { font-size: 34px; font-weight: 700; color: #00d9ff; }
+  .topbar { padding: 20px 30px; border-bottom: 1px solid #232735; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #2ecc71; display: inline-block; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="row g-0">
+  <div class="col-2 sidebar">
+    <h4>HealthMon</h4>
+    <a href="/dashboard" class="active">Dashboard</a>
+    <a href="/reports">Reports</a>
+    <a href="/alerts">Alerts</a>
+    <a href="/settings">Settings</a>
+    <a href="/logout" style="color:#ff6b6b;">Logout</a>
+  </div>
+  <div class="col-10">
+    <div class="topbar d-flex justify-content-between align-items-center">
+      <h5 class="m-0">Server Overview</h5>
+      <div><span class="status-dot"></span>Live · Auto-refresh 5s</div>
+    </div>
+
+    <div class="container-fluid p-4">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>CPU Usage</h6>
+            <div class="value" id="cpu">--%</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>RAM Usage</h6>
+            <div class="value" id="ram">--%</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>Disk Usage</h6>
+            <div class="value" id="disk">--%</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>Uptime</h6>
+            <div class="value" id="uptime">-- hrs</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>Network Sent</h6>
+            <div class="value" id="netsent">-- MB</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-metric">
+            <h6>Network Received</h6>
+            <div class="value" id="netrecv">-- MB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateStats() {
+  fetch('/api/metrics')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('cpu').innerText = data.cpu + '%';
+      document.getElementById('ram').innerText = data.ram + '%';
+      document.getElementById('disk').innerText = data.disk + '%';
+      document.getElementById('uptime').innerText = data.uptime_hours + ' hrs';
+      document.getElementById('netsent').innerText = data.net_sent_mb + ' MB';
+      document.getElementById('netrecv').innerText = data.net_recv_mb + ' MB';
+    });
+}
+updateStats();
+setInterval(updateStats, 5000);
+</script>
+</body>
+</html>

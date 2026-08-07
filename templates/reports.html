@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reports - Server Health</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  body { background: #0f1117; color: #e4e6eb; font-family: 'Segoe UI', sans-serif; }
+  .sidebar {
+    background: #151823; min-height: 100vh; padding-top: 30px; border-right: 1px solid #232735;
+  }
+  .sidebar h4 { color: #00d9ff; padding: 0 20px; margin-bottom: 30px; }
+  .sidebar a {
+    display: block; color: #9aa0ac; padding: 12px 20px; text-decoration: none; border-left: 3px solid transparent;
+  }
+  .sidebar a:hover, .sidebar a.active {
+    background: #1c2030; color: #00d9ff; border-left: 3px solid #00d9ff;
+  }
+  h2 { color: #00d9ff; }
+  table { background: #171a24; border-radius: 10px; overflow: hidden; }
+  th { color: #00d9ff; background: #1c2030; }
+  td, th { padding: 10px 15px; border-color: #232735 !important; }
+  .chart-box { background: #171a24; border: 1px solid #232735; border-radius: 14px; padding: 20px; margin-bottom: 30px; }
+</style>
+</head>
+<body>
+<div class="row g-0">
+  <div class="col-2 sidebar">
+    <h4>HealthMon</h4>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/reports" class="active">Reports</a>
+    <a href="/alerts">Alerts</a>
+    <a href="/settings">Settings</a>
+    <a href="/logout" style="color:#ff6b6b;">Logout</a>
+  </div>
+  <div class="col-10 p-4">
+    <h2>Historical Reports (Last 50 Readings)</h2>
+
+    <div class="chart-box">
+      <canvas id="metricsChart" height="80"></canvas>
+    </div>
+
+    <table class="table table-dark table-striped mt-4">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>CPU %</th>
+          <th>RAM %</th>
+          <th>Disk %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in snapshots %}
+        <tr>
+          <td>{{ s.timestamp }}</td>
+          <td>{{ s.cpu }}</td>
+          <td>{{ s.ram }}</td>
+          <td>{{ s.disk }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const labels = [
+  {% for s in snapshots|reverse %}
+    "{{ s.timestamp.strftime('%H:%M:%S') }}",
+  {% endfor %}
+];
+const cpuData = [
+  {% for s in snapshots|reverse %}
+    {{ s.cpu }},
+  {% endfor %}
+];
+const ramData = [
+  {% for s in snapshots|reverse %}
+    {{ s.ram }},
+  {% endfor %}
+];
+
+const ctx = document.getElementById('metricsChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [
+      {
+        label: 'CPU %',
+        data: cpuData,
+        borderColor: '#00d9ff',
+        backgroundColor: 'rgba(0,217,255,0.1)',
+        tension: 0.3
+      },
+      {
+        label: 'RAM %',
+        data: ramData,
+        borderColor: '#ff6b6b',
+        backgroundColor: 'rgba(255,107,107,0.1)',
+        tension: 0.3
+      }
+    ]
+  },
+  options: {
+    scales: {
+      x: { ticks: { color: '#9aa0ac' } },
+      y: { ticks: { color: '#9aa0ac' } }
+    },
+    plugins: {
+      legend: { labels: { color: '#e4e6eb' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

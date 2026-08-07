@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login - Server Health Monitor</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body {
+    background: #0f1117; color: #e4e6eb; font-family: 'Segoe UI', sans-serif;
+    display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;
+  }
+  .login-box {
+    background: #171a24; border: 1px solid #232735; border-radius: 14px;
+    padding: 40px; width: 100%; max-width: 380px;
+  }
+  .login-box h3 { color: #00d9ff; text-align: center; margin-bottom: 25px; }
+  .form-label { color: #9aa0ac; }
+  .form-control { background: #0f1117; color: #e4e6eb; border: 1px solid #232735; }
+  .btn-info { width: 100%; margin-top: 15px; }
+</style>
+</head>
+<body>
+<div class="login-box">
+  <h3>⚡ HealthMon Login</h3>
+  {% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+  <form method="POST" action="/login">
+    <label class="form-label">Username</label>
+    <input type="text" class="form-control" name="username" required>
+
+    <label class="form-label mt-3">Password</label>
+    <input type="password" class="form-control" name="password" required>
+
+    <button type="submit" class="btn btn-info">Login</button>
+  </form>
+</div>
+</body>
+</html>
