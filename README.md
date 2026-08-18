@@ -22,7 +22,17 @@ A real-time server health monitoring system built with Flask, MySQL, and Docker.
 
 ## Screenshots
 
-*(Add dashboard, reports, and alerts screenshots here)*
+### Login
+![Login](screenshots/login.png)
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Reports
+![Reports](screenshots/reports.png)
+
+### Alerts
+![Alerts](screenshots/alerts.png)
 
 ## Setup
 
