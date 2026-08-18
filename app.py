@@ -14,7 +14,10 @@ load_dotenv()
 
 app = Flask("server_monitor")
 app.config['SECRET_KEY'] = 'change-this-secret-key-later'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://monitor_user:monitor_pass@localhost:3306/server_monitor'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
+    "SQLALCHEMY_DATABASE_URI",
+    "mysql+pymysql://monitor_user:monitor_pass@localhost:3306/server_monitor"
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -187,4 +190,5 @@ def alerts():
     alert_list = Alert.query.order_by(Alert.timestamp.desc()).limit(50).all()
     return render_template("alerts.html", alerts=alert_list)
 
-app.run(debug=True)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", debug=True)
