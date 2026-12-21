@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import psutil
 import time
+import socket
 import smtplib
 import os
 from email.mime.text import MIMEText
@@ -25,6 +26,15 @@ db = SQLAlchemy(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
+
+# Services to check: (display name, host, port)
+# Edit this list to monitor whatever you want.
+SERVICES_TO_CHECK = [
+    ("Flask App", "127.0.0.1", 5000),
+    ("MySQL Database", "server_monitor_db", 3306),
+    ("SSH (host)", "host.docker.internal", 22),
+    ("HTTP (host)", "host.docker.internal", 80),
+]
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -78,6 +88,14 @@ def send_alert_email(metric, value, limit):
     except Exception as e:
         print("Email failed to send:", e)
 
+def check_port(host, port, timeout=1.0):
+    """Return True if a TCP connection to host:port succeeds."""
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
@@ -100,7 +118,7 @@ def logout():
 
 @app.route("/")
 def home():
-    return "<h1>Hello! My Server Health Monitor is starting</h1>"
+    return redirect("/dashboard")
 
 @app.route("/about")
 def about():
@@ -151,6 +169,51 @@ def api_metrics():
         "net_sent_mb": sent_mb,
         "net_recv_mb": recv_mb
     })
+
+@app.route("/api/processes")
+@login_required
+def api_processes():
+    # cpu_percent needs two readings to measure change, so we
+    # prime every process first, wait a moment, then read again.
+    procs = []
+    for p in psutil.process_iter(['pid', 'name']):
+        try:
+            p.cpu_percent(None)
+            procs.append(p)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    time.sleep(0.5)
+
+    rows = []
+    for p in procs:
+        try:
+            rows.append({
+                "pid": p.pid,
+                "name": p.info.get("name") or "unknown",
+                "cpu": round(p.cpu_percent(None), 1),
+                "ram": round(p.memory_percent(), 1)
+            })
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    top_cpu = sorted(rows, key=lambda r: r["cpu"], reverse=True)[:5]
+    top_ram = sorted(rows, key=lambda r: r["ram"], reverse=True)[:5]
+
+    return jsonify({"top_cpu": top_cpu, "top_ram": top_ram})
+
+@app.route("/api/services")
+@login_required
+def api_services():
+    results = []
+    for name, host, port in SERVICES_TO_CHECK:
+        results.append({
+            "name": name,
+            "host": host,
+            "port": port,
+            "up": check_port(host, port)
+        })
+    return jsonify(results)
 
 @app.route("/dashboard")
 @login_required

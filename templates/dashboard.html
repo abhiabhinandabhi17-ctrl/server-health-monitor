@@ -26,6 +26,25 @@
   .card-metric .value { font-size: 34px; font-weight: 700; color: #00d9ff; }
   .topbar { padding: 20px 30px; border-bottom: 1px solid #232735; }
   .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #2ecc71; display: inline-block; margin-right: 6px; }
+
+  /* New: panels, tables, badges */
+  .panel {
+    background: linear-gradient(145deg, #171a24, #1c2030);
+    border: 1px solid #232735; border-radius: 14px; padding: 25px;
+  }
+  .panel h6 { color: #9aa0ac; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; font-size: 13px; margin-bottom: 15px; }
+  .proc-table { width: 100%; border-collapse: collapse; }
+  .proc-table th { color: #9aa0ac; font-weight: 500; font-size: 12px; text-transform: uppercase; padding: 8px 6px; border-bottom: 1px solid #232735; }
+  .proc-table td { padding: 10px 6px; border-bottom: 1px solid #1c2030; font-size: 14px; }
+  .proc-table td.num { color: #00d9ff; font-weight: 600; text-align: right; }
+  .proc-table th.num { text-align: right; }
+  .service-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #1c2030; }
+  .service-row:last-child { border-bottom: none; }
+  .service-name { font-size: 15px; }
+  .service-port { color: #9aa0ac; font-size: 12px; }
+  .badge-up { background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid #2ecc71; padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .badge-down { background: rgba(255, 107, 107, 0.15); color: #ff6b6b; border: 1px solid #ff6b6b; padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .empty-msg { color: #9aa0ac; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -83,6 +102,42 @@
           </div>
         </div>
       </div>
+
+      <!-- New: Top processes -->
+      <div class="row g-4 mt-1">
+        <div class="col-md-6">
+          <div class="panel">
+            <h6>Top 5 Processes by CPU</h6>
+            <table class="proc-table">
+              <thead>
+                <tr><th>Process</th><th>PID</th><th class="num">CPU %</th></tr>
+              </thead>
+              <tbody id="top-cpu"><tr><td colspan="3" class="empty-msg">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="panel">
+            <h6>Top 5 Processes by RAM</h6>
+            <table class="proc-table">
+              <thead>
+                <tr><th>Process</th><th>PID</th><th class="num">RAM %</th></tr>
+              </thead>
+              <tbody id="top-ram"><tr><td colspan="3" class="empty-msg">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- New: Service status -->
+      <div class="row g-4 mt-1">
+        <div class="col-12">
+          <div class="panel">
+            <h6>Service Status</h6>
+            <div id="services"><div class="empty-msg">Loading...</div></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -100,8 +155,93 @@ function updateStats() {
       document.getElementById('netrecv').innerText = data.net_recv_mb + ' MB';
     });
 }
-updateStats();
-setInterval(updateStats, 5000);
+
+// Build one table row safely (textContent avoids injecting HTML from process names)
+function makeProcRow(p, valueKey) {
+  const tr = document.createElement('tr');
+
+  const tdName = document.createElement('td');
+  tdName.textContent = p.name;
+
+  const tdPid = document.createElement('td');
+  tdPid.textContent = p.pid;
+
+  const tdVal = document.createElement('td');
+  tdVal.className = 'num';
+  tdVal.textContent = p[valueKey] + '%';
+
+  tr.appendChild(tdName);
+  tr.appendChild(tdPid);
+  tr.appendChild(tdVal);
+  return tr;
+}
+
+function fillTable(tbodyId, rows, valueKey) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+  if (!rows || rows.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.className = 'empty-msg';
+    td.textContent = 'No data';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  rows.forEach(p => tbody.appendChild(makeProcRow(p, valueKey)));
+}
+
+function updateProcesses() {
+  fetch('/api/processes')
+    .then(r => r.json())
+    .then(data => {
+      fillTable('top-cpu', data.top_cpu, 'cpu');
+      fillTable('top-ram', data.top_ram, 'ram');
+    })
+    .catch(() => {});
+}
+
+function updateServices() {
+  fetch('/api/services')
+    .then(r => r.json())
+    .then(list => {
+      const box = document.getElementById('services');
+      box.innerHTML = '';
+      list.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'service-row';
+
+        const left = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'service-name';
+        name.textContent = s.name;
+        const port = document.createElement('div');
+        port.className = 'service-port';
+        port.textContent = s.host + ':' + s.port;
+        left.appendChild(name);
+        left.appendChild(port);
+
+        const badge = document.createElement('span');
+        badge.className = s.up ? 'badge-up' : 'badge-down';
+        badge.textContent = s.up ? 'Up' : 'Down';
+
+        row.appendChild(left);
+        row.appendChild(badge);
+        box.appendChild(row);
+      });
+    })
+    .catch(() => {});
+}
+
+function refreshAll() {
+  updateStats();
+  updateProcesses();
+  updateServices();
+}
+
+refreshAll();
+setInterval(refreshAll, 5000);
 </script>
 </body>
 </html>
